@@ -1,0 +1,48 @@
+<?php
+
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AdminStudentController;
+use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\IDController;
+use App\Http\Controllers\Api\StatsController;
+use App\Http\Controllers\Api\StudentController;
+use App\Http\Controllers\Api\TeacherManagementController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::post('/attendance/scan', [AttendanceController::class, 'scanPublic']);
+Route::get('/attendance/public/recent', [AttendanceController::class, 'publicRecent']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/user', [AuthController::class, 'user']);
+
+    Route::get('/students/{id}/generate-id', [IDController::class, 'generate'])->middleware('role:Teacher');
+
+    Route::middleware('role:Admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', [AdminController::class, 'dashboard']);
+        Route::get('/stats', [StatsController::class, 'index']);
+        Route::get('/teachers', [TeacherManagementController::class, 'index']);
+        Route::post('/teachers', [TeacherManagementController::class, 'store']);
+        Route::get('/students', [AdminStudentController::class, 'index']);
+        Route::delete('/students/{id}', [AdminStudentController::class, 'destroy']);
+    });
+
+    Route::middleware('role:Teacher')->prefix('teacher')->group(function () {
+        Route::get('/dashboard', fn () => response()->json(['message' => 'Teacher dashboard']));
+        Route::get('/students', [StudentController::class, 'index']);
+        Route::post('/students', [StudentController::class, 'store']);
+        Route::put('/students/{id}', [StudentController::class, 'update']);
+        Route::post('/students/{id}/photo', [StudentController::class, 'uploadPhoto']);
+    });
+
+    Route::middleware('role:Guard')->prefix('guard')->group(function () {
+        Route::get('/dashboard', fn () => response()->json(['message' => 'Guard dashboard']));
+    });
+
+    Route::middleware('role:Guard')->prefix('attendance')->group(function () {
+        Route::get('/recent', [AttendanceController::class, 'recent']);
+    });
+});
